@@ -2,6 +2,10 @@ from flask import Flask, render_template, request, jsonify, redirect, url_for, f
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from flask_cors import CORS
+from flask_wtf import FlaskForm, CSRFProtect
+from flask_wtf.csrf import validate_csrf
+from wtforms import StringField, PasswordField, SelectField
+from wtforms.validators import DataRequired, Email
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 import os
@@ -14,7 +18,12 @@ load_dotenv()
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SESSION_SECRET', 'dev-secret-key-change-in-production')
-app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
+# Database configuration with SQLite fallback
+database_url = os.getenv('DATABASE_URL')
+if database_url:
+    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+else:
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///edubridge.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 # Initialize extensions
@@ -22,10 +31,23 @@ db = SQLAlchemy(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
+csrf = CSRFProtect(app)
 CORS(app)
 
 # Set up OpenAI client
 client = OpenAI(api_key=os.getenv('OPENAI_API_KEY')) if os.getenv('OPENAI_API_KEY') else None
+
+# Forms with CSRF protection
+class LoginForm(FlaskForm):
+    username = StringField('Username', validators=[DataRequired()])
+    password = PasswordField('Password', validators=[DataRequired()])
+
+class RegisterForm(FlaskForm):
+    username = StringField('Username', validators=[DataRequired()])
+    email = StringField('Email', validators=[DataRequired(), Email()])
+    password = PasswordField('Password', validators=[DataRequired()])
+    user_type = SelectField('User Type', choices=[('student', 'Student'), ('parent', 'Parent'), ('mentor', 'Mentor')])
+    language = SelectField('Language', choices=[('english', 'English'), ('hindi', 'Hindi'), ('urdu', 'Urdu'), ('kashmiri', 'Kashmiri')])
 
 # User model
 class User(UserMixin, db.Model):
@@ -89,58 +111,72 @@ def index():
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
+    form = RegisterForm()
     if request.method == 'POST':
-        data = request.get_json()
-        username = data.get('username')
-        email = data.get('email')
-        password = data.get('password')
-        user_type = data.get('user_type', 'student')
-        language = data.get('language', 'english')
-        
-        if User.query.filter_by(username=username).first():
-            return jsonify({'error': 'Username already exists'}), 400
-        
-        if User.query.filter_by(email=email).first():
-            return jsonify({'error': 'Email already registered'}), 400
-        
-        user = User(
-            username=username,
-            email=email,
-            user_type=user_type,
-            language_preference=language
-        )
-        user.set_password(password)
-        
-        db.session.add(user)
-        db.session.commit()
-        
-        login_user(user)
-        return jsonify({'message': 'Registration successful', 'user_id': user.id})
+        try:
+            validate_csrf(request.headers.get('X-CSRFToken'))
+            data = request.get_json()
+            username = data.get('username')
+            email = data.get('email')
+            password = data.get('password')
+            user_type = data.get('user_type', 'student')
+            language = data.get('language', 'english')
+            
+            if User.query.filter_by(username=username).first():
+                return jsonify({'error': 'Username already exists'}), 400
+            
+            if User.query.filter_by(email=email).first():
+                return jsonify({'error': 'Email already registered'}), 400
+            
+            user = User(
+                username=username,
+                email=email,
+                user_type=user_type,
+                language_preference=language
+            )
+            user.set_password(password)
+            
+            db.session.add(user)
+            db.session.commit()
+            
+            login_user(user)
+            return jsonify({'message': 'Registration successful', 'user_id': user.id})
+        except Exception as e:
+            return jsonify({'error': 'Invalid request'}), 400
     
-    return render_template('register.html')
+    return render_template('register.html', form=form)
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    form = LoginForm()
     if request.method == 'POST':
-        data = request.get_json()
-        username = data.get('username')
-        password = data.get('password')
-        
-        user = User.query.filter_by(username=username).first()
-        
-        if user and user.check_password(password):
-            login_user(user)
-            return jsonify({'message': 'Login successful', 'user_id': user.id})
-        else:
-            return jsonify({'error': 'Invalid username or password'}), 401
+        try:
+            validate_csrf(request.headers.get('X-CSRFToken'))
+            data = request.get_json()
+            username = data.get('username')
+            password = data.get('password')
+            
+            user = User.query.filter_by(username=username).first()
+            
+            if user and user.check_password(password):
+                login_user(user)
+                return jsonify({'message': 'Login successful', 'user_id': user.id})
+            else:
+                return jsonify({'error': 'Invalid username or password'}), 401
+        except Exception as e:
+            return jsonify({'error': 'Invalid request'}), 400
     
-    return render_template('login.html')
+    return render_template('login.html', form=form)
 
 @app.route('/logout')
 @login_required
 def logout():
     logout_user()
     return jsonify({'message': 'Logged out successfully'})
+
+@app.route('/career-assessment')
+def career_assessment():
+    return render_template('career_assessment.html')
 
 @app.route('/api/chat', methods=['POST'])
 def chat():
@@ -243,7 +279,7 @@ def get_alumni_stories():
     return jsonify({'stories': story_list})
 
 @app.route('/api/career-assessment', methods=['POST'])
-def career_assessment():
+def career_assessment_api():
     data = request.get_json()
     answers = data.get('answers', [])
     language = data.get('language', 'english')

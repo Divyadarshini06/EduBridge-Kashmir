@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block title %}Career Assessment - EduBridge Kashmir{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="text-center mb-5">
+                    <h2 class="fw-bold">Career Assessment Quiz</h2>
+                    <p class="text-muted">Discover the best career path based on your interests and skills</p>
+                </div>
+                
+                <div class="card border-0 shadow">
+                    <div class="card-body p-4">
+                        <form id="assessmentForm">
+                            <div class="mb-4">
+                                <h5>1. What subjects do you enjoy most?</h5>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q1" id="q1_science" value="science">
+                                    <label class="form-check-label" for="q1_science">
+                                        Mathematics, Physics, Chemistry, Biology
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q1" id="q1_commerce" value="commerce">
+                                    <label class="form-check-label" for="q1_commerce">
+                                        Accounts, Economics, Business Studies
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q1" id="q1_arts" value="arts">
+                                    <label class="form-check-label" for="q1_arts">
+                                        History, Geography, Political Science, Literature
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h5>2. What type of activities interest you?</h5>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q2" id="q2_technical" value="science">
+                                    <label class="form-check-label" for="q2_technical">
+                                        Building things, solving technical problems, experiments
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q2" id="q2_business" value="commerce">
+                                    <label class="form-check-label" for="q2_business">
+                                        Managing money, selling, organizing events, business planning
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q2" id="q2_social" value="arts">
+                                    <label class="form-check-label" for="q2_social">
+                                        Helping people, writing, teaching, social work
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h5>3. What are your career goals?</h5>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q3" id="q3_innovation" value="science">
+                                    <label class="form-check-label" for="q3_innovation">
+                                        Innovate and create new technologies
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q3" id="q3_business_success" value="commerce">
+                                    <label class="form-check-label" for="q3_business_success">
+                                        Build successful businesses and earn well
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q3" id="q3_social_impact" value="arts">
+                                    <label class="form-check-label" for="q3_social_impact">
+                                        Make a positive impact on society
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h5>4. What type of work environment do you prefer?</h5>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q4" id="q4_lab" value="science">
+                                    <label class="form-check-label" for="q4_lab">
+                                        Laboratories, research centers, technical fields
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q4" id="q4_office" value="commerce">
+                                    <label class="form-check-label" for="q4_office">
+                                        Corporate offices, banks, business centers
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q4" id="q4_community" value="arts">
+                                    <label class="form-check-label" for="q4_community">
+                                        Schools, NGOs, community centers, media houses
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <h5>5. What are your strengths?</h5>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q5" id="q5_analytical" value="science">
+                                    <label class="form-check-label" for="q5_analytical">
+                                        Logical thinking, problem-solving, analytical skills
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q5" id="q5_leadership" value="commerce">
+                                    <label class="form-check-label" for="q5_leadership">
+                                        Leadership, negotiation, financial management
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="q5" id="q5_communication" value="arts">
+                                    <label class="form-check-label" for="q5_communication">
+                                        Communication, creativity, empathy
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary btn-lg">Get My Career Recommendation</button>
+                            </div>
+                        </form>
+                        
+                        <div id="results" class="mt-4" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('assessmentForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(e.target);
+        const answers = [];
+        
+        // Collect all answers
+        for (let i = 1; i <= 5; i++) {
+            const answer = formData.get('q' + i);
+            if (answer) {
+                answers.push(answer);
+            }
+        }
+        
+        // Check if all questions are answered
+        if (answers.length < 5) {
+            alert('Please answer all questions before submitting.');
+            return;
+        }
+        
+        // Send to API
+        fetch('/api/career-assessment', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            body: JSON.stringify({
+                answers: answers,
+                language: currentLanguage || 'english'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.style.display = 'block';
+            
+            resultsDiv.innerHTML = `
+                <div class="alert alert-success">
+                    <h4><i class="fas fa-graduation-cap"></i> Your Recommended Stream: ${data.recommended_stream}</h4>
+                    <p>${data.recommendation}</p>
+                    
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <div class="h3 text-primary">${data.scores.science}</div>
+                                <div>Science Score</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <div class="h3 text-success">${data.scores.commerce}</div>
+                                <div>Commerce Score</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <div class="h3 text-warning">${data.scores.arts}</div>
+                                <div>Arts Score</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <h5>Next Steps:</h5>
+                        <ul>
+                            <li>Explore colleges offering ${data.recommended_stream} programs</li>
+                            <li>Talk to our AI mentor about specific career paths</li>
+                            <li>Check available scholarships for your chosen stream</li>
+                            <li>Connect with alumni from similar backgrounds</li>
+                        </ul>
+                        
+                        <div class="mt-3">
+                            <a href="#colleges" class="btn btn-primary me-2">View Colleges</a>
+                            <a href="#chat" class="btn btn-outline-primary">Ask AI Mentor</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Scroll to results
+            resultsDiv.scrollIntoView({ behavior: 'smooth' });
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('results').innerHTML = `
+                <div class="alert alert-danger">
+                    Sorry, there was an error processing your assessment. Please try again.
+                </div>
+            `;
+            document.getElementById('results').style.display = 'block';
+        });
+    });
+</script>
+{% endblock %}

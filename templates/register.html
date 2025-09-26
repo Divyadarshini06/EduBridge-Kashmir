@@ -15,6 +15,7 @@
                         </div>
                         
                         <form id="registerForm">
+                            {{ form.hidden_tag() }}
                             <div class="mb-3">
                                 <label for="username" class="form-label">Username</label>
                                 <input type="text" class="form-control" id="username" required>
@@ -78,6 +79,7 @@
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
             },
             body: JSON.stringify({
                 username: username,
