@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Register - EduBridge Kashmir{% endblock %}
+
+{% block content %}
+<section class="py-5">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card border-0 shadow">
+                    <div class="card-body p-5">
+                        <div class="text-center mb-4">
+                            <h2 class="fw-bold">Register</h2>
+                            <p class="text-muted">Join EduBridge Kashmir today</p>
+                        </div>
+                        
+                        <form id="registerForm">
+                            <div class="mb-3">
+                                <label for="username" class="form-label">Username</label>
+                                <input type="text" class="form-control" id="username" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email</label>
+                                <input type="email" class="form-control" id="email" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="password" class="form-label">Password</label>
+                                <input type="password" class="form-control" id="password" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="userType" class="form-label">I am a</label>
+                                <select class="form-select" id="userType" required>
+                                    <option value="student">Student</option>
+                                    <option value="parent">Parent</option>
+                                    <option value="mentor">Mentor</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="language" class="form-label">Preferred Language</label>
+                                <select class="form-select" id="language" required>
+                                    <option value="english">English</option>
+                                    <option value="hindi">हिंदी</option>
+                                    <option value="urdu">اردو</option>
+                                    <option value="kashmiri">कश्मीरी</option>
+                                </select>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Register</button>
+                            </div>
+                        </form>
+                        
+                        <div class="text-center mt-3">
+                            <p>Already have an account? <a href="{{ url_for('login') }}">Login here</a></p>
+                        </div>
+                        
+                        <div id="message" class="mt-3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const username = document.getElementById('username').value;
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const userType = document.getElementById('userType').value;
+        const language = document.getElementById('language').value;
+        const messageDiv = document.getElementById('message');
+        
+        fetch('/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                username: username,
+                email: email,
+                password: password,
+                user_type: userType,
+                language: language
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.message) {
+                messageDiv.innerHTML = `<div class="alert alert-success">${data.message}</div>`;
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 1000);
+            } else {
+                messageDiv.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+            }
+        })
+        .catch(error => {
+            messageDiv.innerHTML = `<div class="alert alert-danger">Registration failed. Please try again.</div>`;
+        });
+    });
+</script>
+{% endblock %}
