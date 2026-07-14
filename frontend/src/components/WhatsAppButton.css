@@ -1,0 +1,21 @@
+/* WhatsAppButton.css */
+.whatsapp-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(90deg, #25D366 0%, #128C7E 100%);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(18, 140, 126, 0.18);
+  font-weight: 600;
+  transition: transform .12s ease, box-shadow .12s;
+  position: relative;
+}
+.whatsapp-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 20px rgba(18, 140, 126, 0.25);
+}
+.whatsapp-icon { fill: currentColor; }
+.whatsapp-text { font-size: 0.95rem; }

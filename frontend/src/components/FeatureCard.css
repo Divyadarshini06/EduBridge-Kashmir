@@ -1,0 +1,31 @@
+.feature-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  padding: 2rem 1.5rem;
+  margin: 1rem;
+  text-align: center;
+  transition: box-shadow 0.2s;
+  min-width: 220px;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.feature-card:hover {
+  box-shadow: 0 4px 24px rgba(0,0,0,0.13);
+}
+.feature-icon {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  color: #2e7d32;
+}
+.feature-link {
+  margin-top: 1rem;
+  color: #1976d2;
+  text-decoration: none;
+  font-weight: 500;
+}
+.feature-link:hover {
+  text-decoration: underline;
+}

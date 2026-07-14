@@ -1,53 +1,60 @@
-from flask import Flask, render_template, request, jsonify, redirect, url_for, flash
+from flask import Flask, request, jsonify, send_from_directory
+# from routes import api_bp  # Removed because routes.py does not exist
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from flask_cors import CORS
-from flask_wtf import FlaskForm, CSRFProtect
+from flask_wtf import csrf 
+from flask_wtf import CSRFProtect
 from flask_wtf.csrf import validate_csrf
-from wtforms import StringField, PasswordField, SelectField
-from wtforms.validators import DataRequired, Email
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 import os
 from openai import OpenAI
 from datetime import datetime
+from urllib.parse import quote_plus
 import requests
 
 # Load environment variables
 load_dotenv()
+app = Flask(__name__, static_folder='frontend/build', static_url_path='')
+# app.register_blueprint(api_bp)  # Removed because routes.py does not exist
+# DEV CORS: only for local development allow localhost and your LAN IP
+CORS(app, resources={r"/api/*": {"origins": ["http://localhost:3000", "http://127.0.0.1:3000", "http://192.168.1.6:3000"]}})
 
-app = Flask(__name__)
+# CSRF protection for normal forms; we will exempt JSON API endpoints below
+csrf = CSRFProtect(app)
+
+# Secret key
 app.config['SECRET_KEY'] = os.getenv('SESSION_SECRET', 'dev-secret-key-change-in-production')
-# Database configuration with SQLite fallback
-database_url = os.getenv('DATABASE_URL')
-if database_url:
-    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
-else:
-    app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///edubridge.db'
+
+# Database configuration with MySQL
+db_user = os.getenv("DB_USER")
+db_password = os.getenv("DB_PASSWORD")
+db_host = os.getenv("DB_HOST", "localhost")   # default fallback
+db_name = os.getenv("DB_NAME")
+
+# URL encode the password
+encoded_password = quote_plus(db_password)
+# ✅ Correct URI format
+app.config['SQLALCHEMY_DATABASE_URI'] = (
+    f"mysql+pymysql://{db_user}:{encoded_password}@{db_host}/{db_name}"
+)
+
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-# Initialize extensions
+# Initialize SQLAlchemy
 db = SQLAlchemy(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
 csrf = CSRFProtect(app)
-CORS(app)
 
 # Set up OpenAI client
 client = OpenAI(api_key=os.getenv('OPENAI_API_KEY')) if os.getenv('OPENAI_API_KEY') else None
 
-# Forms with CSRF protection
-class LoginForm(FlaskForm):
-    username = StringField('Username', validators=[DataRequired()])
-    password = PasswordField('Password', validators=[DataRequired()])
-
-class RegisterForm(FlaskForm):
-    username = StringField('Username', validators=[DataRequired()])
-    email = StringField('Email', validators=[DataRequired(), Email()])
-    password = PasswordField('Password', validators=[DataRequired()])
-    user_type = SelectField('User Type', choices=[('student', 'Student'), ('parent', 'Parent'), ('mentor', 'Mentor')])
-    language = SelectField('Language', choices=[('english', 'English'), ('hindi', 'Hindi'), ('urdu', 'Urdu'), ('kashmiri', 'Kashmiri')])
+# Gemini API configuration
+GEMINI_API_KEY = "AIzaSyAXcjn_gCb70W6pFFttCexIO82e3mRaHvI"
+GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=" + GEMINI_API_KEY
 
 # User model
 class User(UserMixin, db.Model):
@@ -61,9 +68,16 @@ class User(UserMixin, db.Model):
     
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
-        
+    
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+    def update(self, **kwargs):
+        """Update user fields and commit to the database."""
+        for key, value in kwargs.items():
+            if hasattr(self, key):
+                setattr(self, key, value)
+        db.session.commit()
 
 # College model
 class College(db.Model):
@@ -100,126 +114,149 @@ class AlumniStory(db.Model):
     image_url = db.Column(db.String(500))
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
+# 🔹 Test model
+class Test(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100))
+
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
 
-# Routes
-@app.route('/')
-def index():
-    return render_template('index.html')
+# API Routes
+@app.route('/test_post', methods=['POST'])
+def test_post():
+    data = request.get_json(force=True, silent=True)
+    return jsonify({'received': data}), 200
 
-@app.route('/register', methods=['GET', 'POST'])
-def register():
-    form = RegisterForm()
-    if request.method == 'POST':
-        try:
-            validate_csrf(request.headers.get('X-CSRFToken'))
-            data = request.get_json()
-            username = data.get('username')
-            email = data.get('email')
-            password = data.get('password')
-            user_type = data.get('user_type', 'student')
-            language = data.get('language', 'english')
-            
-            if User.query.filter_by(username=username).first():
-                return jsonify({'error': 'Username already exists'}), 400
-            
-            if User.query.filter_by(email=email).first():
-                return jsonify({'error': 'Email already registered'}), 400
-            
-            user = User(
-                username=username,
-                email=email,
-                user_type=user_type,
-                language_preference=language
-            )
-            user.set_password(password)
-            
-            db.session.add(user)
-            db.session.commit()
-            
-            login_user(user)
-            return jsonify({'message': 'Registration successful', 'user_id': user.id})
-        except Exception as e:
-            return jsonify({'error': 'Invalid request'}), 400
-    
-    return render_template('register.html', form=form)
+@app.errorhandler(400)
+def bad_request(e):
+    return {"error": "Bad Request - check JSON format or missing fields"}, 400
 
-@app.route('/login', methods=['GET', 'POST'])
-def login():
-    form = LoginForm()
-    if request.method == 'POST':
-        try:
-            validate_csrf(request.headers.get('X-CSRFToken'))
-            data = request.get_json()
-            username = data.get('username')
-            password = data.get('password')
-            
-            user = User.query.filter_by(username=username).first()
-            
-            if user and user.check_password(password):
-                login_user(user)
-                return jsonify({'message': 'Login successful', 'user_id': user.id})
-            else:
-                return jsonify({'error': 'Invalid username or password'}), 401
-        except Exception as e:
-            return jsonify({'error': 'Invalid request'}), 400
-    
-    return render_template('login.html', form=form)
+@app.route("/debug", methods=["POST"])
+def debug():
+    print("🔥 /debug called")
+    print("Headers:", dict(request.headers))
+    raw_data = request.data.decode("utf-8")
+    print("📦 Raw body text:", raw_data)
+    try:
+        json_data = request.get_json(silent=True)
+        print("🧠 Parsed JSON:", json_data)
+        return jsonify({"received": json_data}), 200
+    except Exception as e:
+        print("❌ JSON parse error:", e)
+        return jsonify({"error": str(e)}), 400
 
-@app.route('/logout')
+@app.route('/api/register', methods=['POST'])
+def api_register():
+    print("\n✅ /api/register called")
+
+    # Read raw and parsed body
+    raw_body = request.get_data(as_text=True)
+    print(f"📩 Raw request body: {raw_body!r}")
+    try:
+        data = request.get_json(force=True, silent=False)
+        print(f"🧾 Parsed JSON: {data}")
+    except Exception as e:
+        print("❌ JSON parsing failed:", e)
+        return jsonify({'error': f'Invalid JSON: {str(e)}'}), 400
+
+    if not data:
+        return jsonify({'error': 'Empty JSON body'}), 400
+
+    username = data.get('username')
+    email = data.get('email')
+    password = data.get('password')
+    user_type = data.get('user_type', 'student')
+    language = data.get('language', 'english')
+
+    if not username or not email or not password:
+        return jsonify({'error': 'Missing required fields'}), 400
+
+    if User.query.filter_by(username=username).first():
+        return jsonify({'error': 'Username already exists'}), 400
+    if User.query.filter_by(email=email).first():
+        return jsonify({'error': 'Email already registered'}), 400
+
+    try:
+     print(f"📩 Raw request body: {raw_body!r}")
+     print(f"📨 Request headers: {dict(request.headers)}")
+     data = request.get_json(force=True, silent=False)
+     print(f"🧾 Parsed JSON: {data}")
+    except Exception as e:
+     import traceback
+     traceback.print_exc()
+     print("❌ JSON parsing failed:", e)
+     return jsonify({'error': f'Invalid JSON: {str(e)}'}), 400
+
+
+
+@app.route('/api/login', methods=['POST'])
+@csrf.exempt
+def api_login():
+    app.logger.info("✅ /api/login called")
+    raw_data = request.get_data(as_text=True)
+    app.logger.debug("📩 Raw request data: %r", raw_data)
+
+    data = request.get_json(silent=True)
+    app.logger.debug("🧾 Parsed JSON: %r", data)
+
+    if data is None:
+        return jsonify({'error': 'Missing JSON body'}), 400
+
+    username = data.get('username')
+    password = data.get('password')
+
+    if not username or not password:
+        return jsonify({'error': 'Missing username or password'}), 400
+
+    user = User.query.filter_by(username=username).first()
+    if user and user.check_password(password):
+        login_user(user)
+        return jsonify({'message': 'Login successful', 'user_id': user.id}), 200
+    else:
+        return jsonify({'error': 'Invalid username or password'}), 401
+
+
+@app.route('/api/logout', methods=['POST'])
 @login_required
-def logout():
+def api_logout():
     logout_user()
     return jsonify({'message': 'Logged out successfully'})
-
-@app.route('/career-assessment')
-def career_assessment():
-    return render_template('career_assessment.html')
 
 @app.route('/api/chat', methods=['POST'])
 def chat():
     data = request.get_json()
     message = data.get('message', '')
     language = data.get('language', 'english')
-    
-    # Language prompts for different languages
+
     language_prompts = {
         'english': "You are a career guidance counselor for students in Kashmir. Provide helpful career advice.",
         'hindi': "आप कश्मीर के छात्रों के लिए एक कैरियर गाइडेंस काउंसलर हैं। सहायक कैरियर सलाह प्रदान करें।",
         'urdu': "آپ کشمیر کے طلباء کے لیے کیریئر گائیڈنس کاؤنسلر ہیں۔ مددگار کیریئر مشورے فراہم کریں۔",
         'kashmiri': "तुम छ कश्मीरस् विद्यार्थियन खातिर एकि कैरियर गाइडेंस काउंसलर। मददगार कैरियर सलाह दिय।"
     }
-    
+
     try:
-        # Check if OpenAI API key is available
-        if not os.getenv('OPENAI_API_KEY'):
-            # Fallback response when OpenAI is not configured
-            fallback_responses = {
-                'english': "Hello! I'm here to help with your career guidance. Please ask me about colleges, courses, or career paths in Kashmir.",
-                'hindi': "नमस्ते! मैं आपके कैरियर मार्गदर्शन में मदद के लिए यहाँ हूँ। कृपया कश्मीर के कॉलेज, कोर्स या कैरियर पथ के बारे में पूछें।",
-                'urdu': "السلام علیکم! میں آپ کی کیریئر گائیڈنس میں مدد کے لیے حاضر ہوں۔ کشمیر کے کالجوں، کورسوں یا کیریئر کے راستوں کے بارے میں پوچھیے۔",
-                'kashmiri': "आदाब! अज़ चुस तुहुंद कैरियर गाइडेंसस् मदद खातिर यतै। कश्मीरुक कॉलेज، कोर्स या कैरियर पथन मुताल्लिक़ पुछिय।"
-            }
-            return jsonify({'response': fallback_responses.get(language, fallback_responses['english'])})
-        
-        # Use OpenAI for intelligent responses
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
-                {"role": "system", "content": language_prompts.get(language, language_prompts['english'])},
-                {"role": "user", "content": message}
-            ],
-            max_tokens=300,
-            temperature=0.7
+        # Use Gemini API for intelligent responses
+        prompt = language_prompts.get(language, language_prompts['english']) + "\nUser: " + message
+        payload = {
+            "contents": [
+                {"parts": [{"text": prompt}]}
+            ]
+        }
+        response = requests.post(
+            GEMINI_API_URL,
+            json=payload,
+            headers={"Content-Type": "application/json"}
         )
-        
-        ai_response = response.choices[0].message.content.strip()
-        return jsonify({'response': ai_response})
-        
+        if response.status_code == 200:
+            data = response.json()
+            ai_response = data["candidates"][0]["content"]["parts"][0]["text"]
+            return jsonify({'response': ai_response})
+        else:
+            return jsonify({'response': "Sorry, I couldn't get a response from Gemini AI."}), 500
     except Exception as e:
-        # Fallback response for any errors
         error_responses = {
             'english': "I'm here to help with career guidance. What would you like to know about education and careers in Kashmir?",
             'hindi': "मैं कैरियर गाइडेंस में मदद के लिए यहाँ हूँ। कश्मीर में शिक्षा और करियर के बारे में आप क्या जानना चाहते हैं?",
@@ -375,6 +412,52 @@ def roi_calculator():
         'job_prospects': course_data['job_prospects']
     })
 
+@app.route('/api/user/<int:user_id>', methods=['PUT'])
+def update_user(user_id):
+    if not current_user.is_authenticated or current_user.id != user_id:
+        return jsonify({'error': 'Unauthorized'}), 401
+    data = request.get_json()
+    allowed_fields = ['username', 'email', 'user_type', 'language_preference']
+    update_data = {k: v for k, v in data.items() if k in allowed_fields}
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({'error': 'User not found'}), 404
+    user.update(**update_data)
+    return jsonify({'message': 'User updated successfully'})
+
+# Serve React static files and static assets
+@app.route('/static/<path:filename>')
+def serve_static(filename):
+    build_static_dir = os.path.join(os.path.dirname(__file__), 'frontend', 'build', 'static')
+    return send_from_directory(build_static_dir, filename)
+
+# Serve React app (index.html) for all other non-API routes
+@app.route('/', defaults={'path': ''})
+@app.route('/<path:path>')
+def serve_react(path):
+    if path.startswith('api'):
+        # Let API routes be handled by Flask as usual
+        return jsonify({'error': 'API route not found'}), 404
+    build_dir = os.path.join(os.path.dirname(__file__), 'frontend', 'build')
+    file_path = os.path.join(build_dir, path)
+    if path != "" and os.path.exists(file_path):
+        return send_from_directory(build_dir, path)
+    else:
+        return send_from_directory(build_dir, 'index.html')
+
+# 🔹 Route to test DB connection
+@app.route('/testdb')
+def test_db():
+    try:
+        # Try creating the table if it doesn't exist
+        db.create_all()
+        test_entry = Test(name="Database Connected!")
+        db.session.add(test_entry)
+        db.session.commit()
+        return "✅ Database connection successful! Entry added to Test table."
+    except Exception as e:
+        return f"❌ Database connection failed: {str(e)}"
+
 # Initialize database
 def create_tables():
     with app.app_context():
@@ -450,6 +533,10 @@ def create_tables():
             
             db.session.commit()
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     create_tables()
+    print("📜 Registered routes:")
+for rule in app.url_map.iter_rules():
+    print(rule)
+
     app.run(debug=True, host='0.0.0.0', port=5000)

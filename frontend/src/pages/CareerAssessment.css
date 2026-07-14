@@ -1,0 +1,72 @@
+.assessment-page {
+  background: #f7fafd;
+  min-height: 100vh;
+  padding-bottom: 2rem;
+}
+
+.assessment-header {
+  background: linear-gradient(90deg, #1976d2 0%, #43a047 100%);
+  color: #fff;
+  padding: 3rem 1rem 2rem 1rem;
+  text-align: center;
+}
+
+.assessment-content {
+  max-width: 600px;
+  margin: 2rem auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
+  padding: 2rem;
+}
+
+.question {
+  margin-bottom: 1.5rem;
+}
+
+.question p {
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 0.5rem;
+}
+
+.question button {
+  margin: 0.3rem;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  border: none;
+  background: #1976d2;
+  color: white;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.question button:hover {
+  background: #1565c0;
+}
+
+.submit-btn {
+  background: #43a047;
+  color: white;
+  border: none;
+  padding: 0.8rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s;
+  display: block;
+  margin: 1rem auto 0;
+}
+
+.submit-btn:hover {
+  background: #2e7d32;
+}
+
+.result-box {
+  margin-top: 2rem;
+  background: #e3f2fd;
+  border-radius: 8px;
+  padding: 1rem;
+  color: #0d47a1;
+  text-align: center;
+}

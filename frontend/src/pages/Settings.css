@@ -1,0 +1,41 @@
+.settings-page {
+  padding: 30px;
+}
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 50px;
+  height: 26px;
+}
+.switch input { display: none; }
+.slider {
+  position: absolute;
+  cursor: pointer;
+  background-color: #ccc;
+  border-radius: 26px;
+  transition: .4s;
+  width: 100%;
+  height: 100%;
+}
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 4px;
+  bottom: 4px;
+  background: white;
+  border-radius: 50%;
+  transition: .4s;
+}
+input:checked + .slider {
+  background: #2196f3;
+}
+input:checked + .slider:before {
+  transform: translateX(24px);
+}
+body.dark {
+  background: #121212;
+  color: white;
+}

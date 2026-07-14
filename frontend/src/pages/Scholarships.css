@@ -1,0 +1,126 @@
+.scholarships-page {
+  background: #f7fafd;
+  min-height: 100vh;
+  padding-bottom: 2rem;
+}
+.scholarships-header {
+  background: linear-gradient(90deg, #43a047 0%, #1976d2 100%);
+  color: #fff;
+  padding: 3rem 1rem 2rem 1rem;
+  text-align: center;
+}
+.scholarships-header h2 {
+  font-size: 2.2rem;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+.scholarships-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 2.5rem 0 0 0;
+  gap: 2rem;
+}
+.scholarship-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  padding: 1.5rem 2rem;
+  min-width: 270px;
+  max-width: 350px;
+  text-align: left;
+}
+.scholarship-card h3 {
+  color: #43a047;
+  margin-bottom: 0.7rem;
+}
+.scholarships-loading, .scholarships-empty {
+  text-align: center;
+  font-size: 1.2rem;
+  color: #888;
+  margin-top: 2rem;
+}
+.scholarships-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 1.5rem 0;
+  gap: 1rem;
+}
+
+.scholarships-filter {
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  outline: none;
+}
+
+.ai-suggest-btn {
+  background: #1976d2;
+  color: white;
+  border: none;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+.ai-suggest-btn:hover {
+  background: #125ca1;
+}
+
+.ai-suggestion-box {
+  max-width: 800px;
+  margin: 1rem auto;
+  background: #e8f0fe;
+  border-left: 4px solid #1976d2;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.scholarship-card {
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+.scholarship-card:hover {
+  transform: translateY(-6px);
+}
+
+.scholarship-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.scholarship-modal-content {
+  background: #fff;
+  padding: 2rem;
+  border-radius: 10px;
+  max-width: 500px;
+  width: 90%;
+  position: relative;
+}
+
+.close-btn {
+  position: absolute;
+  top: 10px;
+  right: 15px;
+  background: transparent;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.apply-link {
+  color: #43a047;
+  font-weight: bold;
+  text-decoration: none;
+}
+.apply-link:hover {
+  text-decoration: underline;
+}

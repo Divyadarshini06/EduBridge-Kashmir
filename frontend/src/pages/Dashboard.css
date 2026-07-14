@@ -1,0 +1,51 @@
+.dashboard-page {
+  background: #f7fafd;
+  min-height: 100vh;
+  padding-bottom: 2rem;
+}
+.dashboard-header {
+  background: linear-gradient(90deg, #43a047 0%, #1976d2 100%);
+  color: #fff;
+  padding: 3rem 1rem 2rem 1rem;
+  text-align: center;
+}
+.dashboard-header h2 {
+  font-size: 2.2rem;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+.dashboard-widgets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 2.5rem 0 0 0;
+  gap: 2rem;
+}
+.dashboard-widget {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  padding: 1.5rem 2rem;
+  min-width: 250px;
+  max-width: 350px;
+  text-align: left;
+}
+.dashboard-widget h3 {
+  color: #1976d2;
+  margin-bottom: 0.7rem;
+}
+.dashboard-widget ul {
+  list-style: none;
+  padding: 0;
+}
+.dashboard-widget ul li {
+  margin-bottom: 0.5rem;
+}
+.dashboard-widget a {
+  color: #1976d2;
+  text-decoration: none;
+  font-weight: 500;
+}
+.dashboard-widget a:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,55 @@
+.landing-page {
+  background: #f7fafd;
+  min-height: 100vh;
+  padding-bottom: 2rem;
+}
+.landing-hero {
+  background: linear-gradient(90deg, #1976d2 0%, #43a047 100%);
+  color: #fff;
+  padding: 4rem 1rem 3rem 1rem;
+  text-align: center;
+}
+.landing-hero h1 {
+  font-size: 2.8rem;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+.landing-subtitle {
+  font-size: 1.3rem;
+  margin-bottom: 1.5rem;
+}
+.landing-cta {
+  display: inline-block;
+  background: #fff;
+  color: #1976d2;
+  font-weight: 600;
+  padding: 0.75rem 2rem;
+  border-radius: 30px;
+  text-decoration: none;
+  font-size: 1.1rem;
+  box-shadow: 0 2px 8px rgba(25, 118, 210, 0.08);
+  transition: background 0.2s, color 0.2s;
+}
+.landing-cta:hover {
+  background: #1976d2;
+  color: #fff;
+}
+.landing-features {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 3rem 0 2rem 0;
+}
+.landing-about {
+  max-width: 700px;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  padding: 2rem 2.5rem;
+  text-align: center;
+}
+.landing-about h2 {
+  margin-bottom: 1rem;
+  color: #1976d2;
+}
